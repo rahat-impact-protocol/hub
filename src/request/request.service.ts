@@ -11,6 +11,7 @@ import { ExecutionMode, HttpMethod } from '@prisma/client';
 import { PROCESSOR, PROCESSOR_JOB } from '../common/constants/processor';
 import { httpClient } from '../common/http-client';
 import Ajv from 'ajv';
+import { AxiosError } from 'axios';
 
 interface ValidatedEndpoint {
   url: string;
@@ -145,11 +146,27 @@ export class RequestService {
       serviceId,
       capability,
     });
+
     const url = requestParam
       ? `${validatedEndpoint.url}/${requestParam}`
       : validatedEndpoint.url;
 
-    const response = await httpClient.get(url, { params: query });
-    return response.data;
+    try {
+      const response = await httpClient.get(url, { params: query });
+      return {
+        response: response.data,
+        error: null,
+      };
+    } catch (err) {
+      const error = err as AxiosError;
+      return {
+        response: null,
+        error: {
+          message: error.message,
+          status: error.response?.status ?? null,
+          data: error.response?.data ?? null,
+        },
+      };
+    }
   }
 }
